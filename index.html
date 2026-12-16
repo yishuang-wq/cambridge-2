@@ -1,0 +1,192 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Grammar Lab｜劍橋英語練習室</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6f8;color:#19334a;font:16px/1.75 system-ui,sans-serif;overflow-wrap:anywhere}header{background:#10344a;color:white;padding:18px 5%}header,nav,.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}header strong{margin-right:auto;letter-spacing:1px}main{max-width:980px;margin:auto;padding:22px 4%}button,select,input,textarea{font:inherit;color:inherit;background:white;border:1px solid #cddce1;border-radius:10px;padding:8px 13px;max-width:100%}header button,header select{color:#17344a}button,select{cursor:pointer}button:hover{border-color:#148679}button.on,.go{background:#08776f;color:white;border-color:#08776f}article,details{background:white;border-radius:16px;padding:clamp(15px,3vw,28px);margin:16px 0;border:1px solid #dfe7eb}summary{cursor:pointer;font-weight:bold}h1,h2,h3,p{margin:6px 0 12px}h1{font-size:clamp(24px,5vw,34px)}small,b{color:#08776f}small{font-weight:700;letter-spacing:1px}.hint,.bad,.good{padding:12px 16px;border-radius:10px;margin:10px 0;background:#e5f1fc;white-space:pre-line}.bad{background:#fff1e6;color:#914414}.good{background:#dff5eb;color:#08634e}.line{padding:13px 0;border-bottom:1px solid #e5ebee}.en{font:500 19px/1.65 Georgia,serif;white-space:pre-line}.play{padding:2px 9px;color:#08776f;font-size:14px;margin-right:8px}textarea{width:100%;height:230px;font-size:15px}nav{margin:18px 0}footer{font-size:14px;color:#50667a;padding:18px 0}mark{background:#ffeb9c}button:disabled{cursor:default;opacity:.75}button.good,button.bad{margin:0}progress{accent-color:#08776f} @media print{header,button,nav,footer,select{display:none}article,.line{break-inside:avoid}}
+</style>
+<header><strong>◩　GRAMMAR LAB</strong><select id="book" aria-label="選課"></select><button onclick="edit(false)">＋ 新增課程</button><button onclick="edit(true)">管理與分享</button></header>
+<main><div class="row"><small>CAMBRIDGE ENGLISH　/　A2 KEY</small><select id="voice" aria-label="朗讀口音"><option value="en-GB">英式英語</option><option value="en-US">美式英語</option></select><button class="play" onclick="stopAudio()">停止朗讀</button></div><div id="msg" role="status"></div><div id="app"></div><footer>課程與答題記錄只存在這個瀏覽器。清除網站資料前，請先匯出課程。朗讀使用裝置提供的語音。</footer></main>
+<dialog id="coach" style="width:min(94%,600px);border:0;border-radius:20px;color:#19334a;padding:22px" onclose="quiet()">
+<div class="row"><strong style="margin-right:auto">跟讀練習</strong><button onclick="quiet();$('coach').close()">關閉</button></div>
+<p id="target" class="en"></p>
+<div class="row"><button onclick="modelVoice(1)">聽示範</button><button onclick="modelVoice(.68)">慢速示範</button><button onclick="quiet()">停止</button></div>
+<p style="font-size:14px">按下開始才會使用麥克風。瀏覽器可能把聲音送往線上辨識服務。本頁不保存錄音或逐字稿。比對僅供練習，無法評定音標、重音或語調。</p>
+<div class="row"><button class="go" id="startMic" onclick="listenNow()">開始跟讀</button><button id="finishMic" onclick="mic?.stop()" disabled>唸完了</button></div>
+<div id="heard" class="hint" role="status"></div><div id="advice"></div>
+<div class="row"><button id="backLine" onclick="changeLine(-1)">上一句</button><span id="counter"></span><button id="nextLine" onclick="changeLine(1)">下一句</button></div>
+</dialog>
+<script>
+const demo=`課名|Unit 10 · 週末會下雨嗎？
+文法|be going to 的兩種用法|先問自己，這是早就決定的計畫，還是眼前有跡象的預測？兩者都能用 be going to。|主詞 + am / is / are + going to + 原形動詞|先找主詞。I 配 am，單數第三人稱配 is，you 和複數配 are。再找真正要做的動作，放在 to 後面，用原形。|We going to take a train.|We are going to take a train.|going 前少了 are。即使中文只說「我們打算」，英文仍需要 be 動詞。
+例句|I’m going to visit my aunt in Tainan this weekend.|我週末打算到臺南看阿姨。|說話前已有計畫，I’m 是 I am 的縮寫。
+例句|Look at those dark clouds. It’s going to rain soon.|看看那些烏雲，快下雨了。|烏雲是目前看得見的跡象。It’s 在這裡是 It is。
+例句|Watch out! Those boxes are going to fall off the shelf.|小心！那些箱子快從架上掉下來了。|主詞是複數 boxes，選 are，動作用 fall。
+例句|Mia is going to buy a new bat before the game.|米雅打算在比賽前買一支新球棒。|主詞雖是第三人稱單數，to 後仍用 buy。
+文法|否定句與 Yes／No 問句|把 be 當作可以移動的部分。否定時在它後面放 not，提問時把它移到主詞前。|主詞 + be + not + going to + V｜Be + 主詞 + going to + V？|簡答沿用問句的 be，並依回答者調整主詞。Are you ...? 問你一個人時，回答 Yes, I am. 或 No, I’m not.|Do you going to swim today?|Are you going to swim today?|原句 You are going to swim today. 已經有 are，直接移到句首就能提問。
+例句|We aren’t going to swim because the waves are too high.|浪太高了，我們不打算游泳。|aren’t 是 are not，否定原本可能進行的活動。
+例句|Is Ben going to bring his camera on the trip?|班打算帶相機去旅行嗎？|把 Ben is 的 is 移到句首。
+例句|Are you going to join us? Yes, I am.|你打算加入我們嗎？是的。|問句的 you 指回答者，回答時換成 I。
+例句|Is your sister going to play today? No, she isn’t.|你妹妹今天打算上場嗎？沒有。|用 she 代替 your sister，否定簡答保留 isn’t。
+練習|暖身・選出 be 動詞|1|My cousins ___ going to visit us on Sunday.|is/are/am|are|主詞 cousins 是複數，搭配 are。
+練習|暖身・選出 be 動詞|1|The last train ___ going to leave soon.|is/are/am|is|主詞的核心是單數 train。
+練習|暖身・選出 be 動詞|1|I ___ going to check the weather before we leave.|are/is/am|am|I 搭配 am。
+練習|情境・判斷語意|1|Look! The glass is right on the edge. It’s going to fall. 說話者根據什麼判斷？|事先的計畫/眼前的跡象/過去的習慣|眼前的跡象|杯子就在邊緣，讓人預測它快掉了。
+練習|情境・判斷語意|1|We bought tickets yesterday. We’re going to see a film tonight. 第二句表達什麼？|臨時的請求/既定計畫/過去的經驗|既定計畫|昨天已買票，表示計畫早已決定。
+練習|情境・判斷語意|1|She’s going to the station. 這裡 to 後面接什麼？|地點/原形動詞/時間|地點|the station 是地點，going 表示前往。比較 She’s going to take a train. 的 take 才是原形動詞。
+練習|填空・動詞變化|1|Leo is going to ___ (takes) the early train.||take|to 後接原形，即使 Leo 是單數也不加 s。
+練習|填空・動詞變化|2|___ your parents going to watch the match?||Are|複數 parents 配 are，問句將 are 移到句首。
+練習|填空・動詞變化|2|Is Amy going to run? No, she ___.（填縮寫）||isn't|沿用 is 並加 not，縮寫為 isn’t。
+練習|改寫・整句挑戰|2|改為問句：They are going to camp here.||Are they going to camp here?|將 are 放在 they 前面，其餘順序不變。
+練習|改寫・整句挑戰|2|改為否定句，不用縮寫：Tom is going to drive.||Tom is not going to drive.|把 not 放在 is 後面。
+練習|改寫・整句挑戰|1|改正錯誤：We are going to playing baseball.||We are going to play baseball.|把 playing 改為原形 play。
+閱讀|A · A change of plan|On Friday, Dad and I bought two train tickets to Tainan. We are going to visit a science museum on Sunday. We planned to cycle there from the station, but Dad has just checked the weather report. It says there will be heavy rain. We aren’t going to ride our bikes after all. Instead, we are going to take the number 5 bus. Dad tells me to pack an umbrella, too.
+讀題|1|Where are they going on Sunday?|A museum/A bike shop/A swimming pool|A museum|We are going to visit a science museum on Sunday.|明示。be going to visit 說明已排定的目的地。
+讀題|2|Which part of the plan has changed?|The day/The way to get there/The city|The way to get there|We aren’t going to ride our bikes after all.|推論。原計畫騎車，否定句取消這項安排，下一句改搭公車。
+讀題|1|What are they going to do after leaving the station?|Walk home/Ride bikes/Take a bus|Take a bus|Instead, we are going to take the number 5 bus.|明示。Instead 帶出新的交通安排。
+閱讀|B · A windy afternoon|Our class is getting ready for the school fair. We are going to sell fruit juice in the playground. Just before we open, a strong wind starts to blow. One of the tables begins to shake. “Look! The cups are going to fall!” I shout. Sam catches them just in time. “Are we going to stay outside?” he asks. “No, we aren’t,” says our teacher. She opens the door to the school hall and helps us carry everything inside.
+讀題|1|Why does the writer think the cups will fall?|The table is shaking/The cups are full/Sam pushes them|The table is shaking|One of the tables begins to shake.|推論。桌子晃動是眼前的跡象，因此下一句用 are going to fall 預測。
+讀題|2|What does “No, we aren’t” mean?|They won’t sell juice/They won’t stay outside/They won’t help Sam|They won’t stay outside|“Are we going to stay outside?” he asks.|明示。簡答省略 going to stay outside，否定的是留在戶外。
+讀題|1|Did the cups actually fall to the ground?|Yes/No/The story does not say|No|Sam catches them just in time.|推論。going to fall 是預測，Sam 及時接住了杯子。
+單字|instead|adv. 改為、反而|We missed the train, so we took a bus instead.
+單字|shake|v. 搖晃|The windows began to shake when the train went past.
+片語|just in time|及時、剛好趕上|We reached the platform just in time to catch the last train.`;
+const $=id=>document.getElementById(id), app=$('app'),esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+function parse(raw){
+let d={g:[],r:[],q:[],v:[],t:''},g,r;
+raw.trim().split(/\r?\n/).forEach((line,n)=>{
+if(!line.trim()||line.trim().startsWith('```'))return;
+let [k,...a]=line.split('|').map(x=>x.trim()),err=m=>{throw Error('第 '+(n+1)+' 行「'+k+'」'+m)};
+let len={課名:1,文法:7,例句:3,練習:6,閱讀:2,讀題:6,單字:3,片語:3}[k];
+if(!len||a.length!==len||a.some((x,i)=>!x&&!(k==='練習'&&i===3)))err('欄位有誤，請對照範例，使用半形 | 分隔。');
+if(k==='課名'){if(d.t)err('重複');d.t=a[0]}
+if(k==='文法')d.g.push(g={a,e:[]});
+if(k==='例句'){if(!g)err('前面缺文法');g.e.push(a)}
+if(k==='閱讀')d.r.push(r={a,q:[]});
+if(k==='單字'||k==='片語')d.v.push(a);
+if(k==='練習'||k==='讀題'){
+let read=k==='讀題',[group,i,p,o,ans,why]=read?['閱讀',...a.slice(0,4),a[5]]:a;
+if(!d.g[i-1])err('文法編號不存在');
+let opts=o?o.split('/').map(x=>x.trim()):[];
+if(o&&(!opts.includes(ans)||new Set(opts).size!==opts.length||opts.length<2||opts.includes('')))err('正解須與其中一個選項完全相同，選項不可重複或留空。');
+if(read&&(!r||!r.a[1].includes(a[4])))err('找不到完全相符的閱讀原句。');
+let q={group,i:i-1,p,opts,ans,why,id:d.q.length,r:read?r:null,proof:read?a[4]:''};d.q.push(q);if(read)r.q.push(q)
+}
+});
+if(!d.t||!d.g.length||d.g.some(x=>!x.e.length))throw Error('每課需要課名、文法與各觀念的例句。');return d}
+const key='grammarLab.1';let books=[],idx=0,D,B,tab=0,part=0,sounds=[],miss=false;
+try{books=JSON.parse(localStorage.getItem(key)||'[]')}catch{}
+if(!books.length)books=[{raw:demo,log:{},star:[]}];
+function persist(){try{localStorage.setItem(key,JSON.stringify(books));$('msg').textContent=''}catch{$('msg').textContent='瀏覽器無法儲存，請先匯出本課。'}}
+function openBook(i){idx=+i;B=books[idx];D=parse(B.raw);$('book').innerHTML=books.map((b,j)=>'<option value="'+j+'" '+(idx===j?'selected':'')+'>'+esc(parse(b.raw).t)+'</option>').join('');go(0)}
+$('book').onchange=e=>openBook(e.target.value);
+function stopAudio(){window.speechSynthesis?.cancel()}
+function say(i){stopAudio();if(!window.speechSynthesis)return alert('裝置不支援朗讀');let u=new SpeechSynthesisUtterance(sounds[i]);u.lang=$('voice').value;u.voice=speechSynthesis.getVoices().find(v=>v.lang===u.lang)||null;u.rate=.87;u.onerror=e=>{if(!['canceled','interrupted'].includes(e.error))$('msg').textContent='朗讀失敗，請確認裝置已安裝英文語音。'};speechSynthesis.speak(u)}
+let mic=null,segments=[],pos=0
+function btn(s,action,on=false){return '<button class="'+(on?'on':'')+'" onclick="'+action+'">'+esc(s)+'</button>'}
+function play(s){let i=sounds.push(s)-1;return '<button class="play" onclick="say('+i+')">▷ 朗讀</button><button class="play" onclick="practice('+i+')">跟讀</button>'}
+function practice(i){
+ segments=sounds[i].split(/(?<=[.!?]["”]?)\s+/).filter(Boolean);pos=0;changeLine(0);$('coach').showModal()
+}
+function quiet(){
+ const old=mic;mic=null;old?.abort();stopAudio();$('startMic').disabled=false;$('finishMic').disabled=true
+ if(old)$('heard').textContent='已停止收音。'
+}
+function changeLine(step){
+ quiet();pos+=step;$('target').textContent=segments[pos];$('advice').textContent='';
+ $('counter').textContent=(pos+1)+' / '+segments.length;$('backLine').disabled=!pos;$('nextLine').disabled=pos===segments.length-1;
+ $('heard').textContent='先聽示範，再按「開始跟讀」，看到「請唸」再開口。'
+}
+function speakLine(text,rate){
+ if(!window.speechSynthesis){$('advice').append(' 此裝置無法朗讀。');return}
+ let u=new SpeechSynthesisUtterance(text);u.lang=$('voice').value;u.rate=rate;
+ u.onerror=e=>{if(!['canceled','interrupted'].includes(e.error))$('advice').append(' 語音播放失敗，請點示範重播。')};speechSynthesis.speak(u)
+}
+function modelVoice(rate){quiet();speakLine(segments[pos],rate)}
+function tokens(s){return s.toLowerCase().replaceAll('’',"'").match(/[a-z0-9]+(?:'[a-z]+)*/g)||[]}
+function compareLine(target,heard){
+ let a=tokens(target),b=tokens(heard),i=a.length,j=b.length,d=Array.from({length:i+1},(_,k)=>Array.from({length:j+1},(_,l)=>k+l));
+ for(let k=1;k<=i;k++)for(let l=1;l<=j;l++)d[k][l]=Math.min(d[k-1][l]+1,d[k][l-1]+1,d[k-1][l-1]+Number(a[k-1]!==b[l-1]));
+ let changes=[];
+ while(i||j){
+ if(i&&j&&a[i-1]===b[j-1]){i--;j--}
+ else if(i&&j&&d[i][j]===d[i-1][j-1]+1)changes.unshift([a[--i],b[--j]]);
+ else if(i&&d[i][j]===d[i-1][j]+1)changes.unshift([a[--i],'']);
+ else changes.unshift(['',b[--j]])
+ }
+ return changes
+}
+function feedback(transcript){
+ let line=segments[pos],diff=compareLine(line,transcript);
+ $('heard').textContent='辨識結果　'+transcript;
+ $('advice').innerHTML=diff.length?'<div class="bad">'+diff.map(([a,b])=>esc(a?b?'原文 '+a+'，辨識為 '+b:'未辨識到 '+a:'多辨識到 '+b)).join('<br>')+'<br>縮寫或同音字也可能造成差異。請聽慢速示範再試。</div>':'<div class="good">辨識文字與原句一致！</div>';
+ if(!diff.length)speakLine('Great! The words match. Well done!',.9)
+ else{let [a,b]=diff[0];speakLine(a?'Listen for the word, '+a+'. Now listen again.':'I heard an extra word, '+b+'. Listen again.',.82);speakLine(line,.7)}
+}
+function listenNow(){
+ quiet();$('advice').textContent='';let R=window.SpeechRecognition||window.webkitSpeechRecognition,box=$('heard');
+ if(!R||!window.isSecureContext){box.textContent='此環境不支援辨識。請使用 Chrome 開啟 HTTPS 網站，仍可聽示範。';return}
+ let r=mic=new R();r.lang=$('voice').value;r.interimResults=true;r.continuous=false;
+ $('startMic').disabled=true;box.textContent='正在啟動，請允許麥克風權限…';
+ function finish(message){if(mic!==r)return;mic=null;$('startMic').disabled=false;$('finishMic').disabled=true;box.textContent=message}
+ r.onstart=()=>{if(mic===r){box.textContent='正在聽，請唸上面的英文。';$('finishMic').disabled=false}};
+ r.onresult=e=>{if(mic!==r)return;let results=Array.from(e.results),t=results.map(x=>x[0].transcript).join(' ').trim();
+ if(!t)return;box.textContent='辨識中　'+t;if(results.every(x=>x.isFinal)&&tokens(t).length){finish('');r.stop();feedback(t)}};
+ r.onerror=e=>finish(({'not-allowed':'請在網站設定允許麥克風後重試。','service-not-allowed':'裝置未允許語音服務。','audio-capture':'無法使用麥克風，請檢查裝置。',network:'無法連線至辨識服務，請檢查網路。','no-speech':'沒有聽到聲音，請再試一次。'})[e.error]||'辨識未完成，請重新嘗試。');
+ r.onend=()=>finish('沒有取得完整辨識結果，請再試一次。');
+ try{r.start()}catch{finish('無法啟動，請檢查麥克風權限。')}
+}
+function go(t,p=0){stopAudio();tab=t;part=p;render();scrollTo(0,0)}
+const groups=()=>[...new Set(D.q.filter(q=>!q.r).map(q=>q.group))],wrong=()=>D.q.filter(q=>B.log[q.id]?.wrong);
+function render(){
+sounds=[];let done=D.q.filter(q=>B.log[q.id]?.ok).length;
+let h='<h1>'+esc(D.t)+'</h1><div class="row"><progress max="'+(D.q.length||1)+'" value="'+done+'"></progress> 已答對 '+done+' / '+D.q.length+' 題　·　'+D.g.length+' 個觀念　·　'+groups().length+' 組練習　·　'+D.r.length+' 篇閱讀</div><nav>'+['文法教室','分組練習','閱讀理解','單字與片語','錯題重練 '+wrong().length].map((x,i)=>btn(x,'go('+i+')',i===tab)).join('')+'</nav>';
+let names=[D.g.map(g=>g.a[0]),groups(),D.r.map(r=>r.a[0])][tab];
+if(names)h+='<div class="row">'+names.map((x,i)=>btn((i+1)+' '+x,'go('+tab+','+i+')',i===part)).join('')+'</div>';
+if(!tab){
+let {a,e}=D.g[part], [t,use,f,how,bad,good,why]=a.map(esc);
+h+='<article><small>GRAMMAR　0'+(part+1)+'</small><h2>'+t+'</h2>'+use+'<div class="good"><strong>'+f+'</strong></div>'+how+'<h3 style="margin-top:20px">從例句看用法</h3>'+e.map(([en,zh,n])=>'<div class="line">'+play(en)+'<span class="en">'+esc(en)+'</span><br>'+esc(zh)+'<br><b>觀察重點　</b>'+esc(n)+'</div>').join('')+'<h3>常見錯誤</h3><div class="bad">✗ '+bad+'</div><div class="good">✓ '+good+' '+play(a[5])+'</div>'+why+'</article><div class="row">'+btn('練習這個觀念','go(5,'+part+')',true)+btn('相關閱讀','go(6,'+part+')')+(D.g[part+1]?btn('下一個觀念 →','go(0,'+(part+1)+')'):'')+'</div>'
+}
+if(tab===3)h+=btn(miss?'顯示全部':'只看不熟的字詞','miss=!miss;render()')+D.v.map(([w,m,x],i)=>miss&&!B.star.includes(i)?'':'<article>'+play(w)+'<strong>'+esc(w)+'</strong> '+btn(B.star.includes(i)?'★ 不熟':'☆ 標記','star('+i+')')+'<details><summary>查看意思與例句</summary>'+esc(m)+'<p>'+play(x)+esc(x)+'</p></details></article>').join('');
+if([1,2,4,5,6].includes(tab)){
+let list=tab===4?wrong():D.q.filter(q=>tab===1?!q.r&&q.group===names[part]:tab===2?q.r===D.r[part]:q.i===part&&!!q.r===(tab===6));
+if(tab>4)h+='<h2>'+esc(D.g[part].a[0])+'</h2>';
+if(!list.length)h+='<article>'+(tab===4?'目前沒有錯題。':'本課尚未加入這類題目。')+'</article>';
+else h+=btn(tab===4?'重做所有錯題':'重新練習本組','retry(['+list.map(q=>q.id)+'])');
+let prev=null;list.forEach((q,j)=>{if(q.r&&prev!==q.r){let [title,en]=q.r.a;h+='<article><h2>'+esc(title)+'</h2>'+play(en)+'<p class="en">'+esc(en)+'</p></article>'}prev=q.r;h+='<article id="q'+q.id+'"><small>QUESTION '+(j+1)+'</small><h3>'+esc(q.p)+'</h3><div id="a'+q.id+'">'+answerBox(q)+'</div></article>'});
+if(names?.[part+1])h+=btn('下一組 →','go('+tab+','+(part+1)+')',true)
+}
+app.innerHTML=h}
+function star(i){B.star=B.star.includes(i)?B.star.filter(j=>j!==i):[...B.star,i];persist();render()}
+function answerBox(q){let l=B.log[q.id],id=q.id;
+if(!l?.value)return q.opts.length?'<div class="row">'+q.opts.map((o,i)=>btn(o,'check('+id+','+i+')')).join('')+'</div>':'<form class="row" onsubmit="event.preventDefault();check('+id+')"><input required placeholder="輸入英文答案" aria-label="英文答案" id="i'+id+'"><button class="go">核對</button></form>';
+return '<div class="'+(l.ok?'good':'bad')+'">'+(l.ok?'✓ 答對了　':'再想想　你的答案為 ')+esc(l.value)+(l.ok?'':'<br>正解　'+esc(q.ans))+'</div>'+esc(q.why)+(q.proof?'<div class="hint">原文依據　'+esc(q.proof)+'</div>':'')+'<div class="row">'+btn('複習「'+D.g[q.i].a[0]+'」','go(0,'+q.i+')')+(!l.ok?btn('再試一次','retry(['+id+'])'):'')+'</div>'}
+function norm(s){return s.trim().toLowerCase().replace(/[’‘]/g,"'").replace(/[.?!]+$/,'').replace(/\s+/g,' ')}
+function check(id,i){let q=D.q[id],value=q.opts[i]??$('i'+id).value.trim();if(!value)return;let ok=norm(value)===norm(q.ans);B.log[id]={value,ok,wrong:!ok};persist();let y=$('q'+id).getBoundingClientRect().top;render();let el=$('q'+id);if(el)scrollBy(0,el.getBoundingClientRect().top-y);else $('msg').textContent='✓ 答對了，已從錯題移除。'+q.why}
+function retry(ids){ids.forEach(i=>B.log[i]={wrong:B.log[i]?.wrong});persist();render()}
+const promptText=`你是臺灣國中 Cambridge A2 Key 教師。依附上的課本、習作照片或下方教材，製作一課文法主導的互動講義。優先使用教材字義，無法辨讀處勿猜。自編例句與閱讀勿冒稱原文。只回傳一個純文字區塊，每筆一行，以半形 | 分欄，欄內不得含半形直線或換行。不要標題標記或空欄，唯填空題選項必須留空。格式依序如下，欄名替換成實際內容：
+課名|Unit 編號與主題
+文法|觀念名|生活情境與使用時機|句型公式|繁中逐步解說含判斷線索及易混用法比較|英文錯句|英文正句|錯因與改法
+例句|英文|繁中翻譯|指出句中關鍵字並說明為何這樣用
+每個核心文法分開一筆，隨後緊接至少6行例句，涵蓋肯定、否定、問答、不同主詞與生活情境。先完成所有文法，再出題。文法編號從1按順序計，不加在觀念名。
+練習|組名|文法編號|題幹|選項一/選項二/選項三|正解全文|繁中解析含判斷步驟及易錯原因
+至少6組各5題，分為基礎選擇、語境辨析、動詞填空、改錯、句型改寫、綜合挑戰。選項內不用斜線，正解須逐字等於某選項，正解位置打散。填空與改寫用連續兩個半形直線表示空選項欄，限定提示、縮寫與字數使答案唯一。每項文法均有練習。
+閱讀|文章標題|完整英文短文
+讀題|文法編號|英文問題|選項一/選項二/選項三|正解全文|文中連續且完全相同的英文原句|繁中解析，標示明示或推論並連結文法線索
+每篇閱讀緊接5題讀題，含細節、推論、文法語意與指涉。至少3篇各90至140字，分別為訊息、生活故事、科普或旅行文章，涵蓋全部文法，每項文法至少連結一題。每題僅一個正解。
+單字|英文單字|詞性及中文|英文例句
+片語|英文片語|中文及用法|英文例句
+精選教材核心單字及片語。輸出前逐行核對欄數、文法編號、答案及引文。不要輸出本指令或格式說明。
+教材如下，若無文字請看附件：
+`;
+function edit(existing){stopAudio();$('msg').textContent='';app.innerHTML='<h1>'+(existing?'管理與分享':'新增課程')+'</h1>'+btn('← 回到課程','go(0)')+(existing?'<article><h2>'+esc(D.t)+'</h2><p>分享給孩子時，匯出本課文字檔。孩子在同一網站選「新增課程」再讀入檔案。檔案不含你的作答記錄。</p>'+btn('匯出本課 .txt','download()',true)+' '+btn('刪除本機這一課','removeBook()')+'</article>':'')+'<article><small>01　準備教材</small><h2>產生 ChatGPT 指令</h2><p>貼上課文、文法重點或習作。使用照片時可留空，複製指令後到 ChatGPT 一起附上照片。</p><textarea id="raw" placeholder="例如 Unit 11，過去進行式與過去簡單式…"></textarea><div class="row">'+btn('複製完整指令','copyTask()',true)+btn('純英文快速練習','quick()')+'</div><p id="tip"></p><textarea hidden id="manual" readonly></textarea></article><article><small>02　建立互動講義</small><h2>貼上 ChatGPT 回傳的資料</h2><p>已有課程文字檔可直接讀入。新增會保留舊課，更新本課會重設本課練習記錄。</p><input type="file" accept=".txt,text/plain" onchange="loadFile(this)"><textarea id="src" placeholder="課名|Unit …">'+(existing?esc(B.raw):'')+'</textarea><div id="error" role="alert"></div><div class="row">'+btn('另存新課並開始','saveLesson(false)',true)+(existing?' '+btn('更新本課','saveLesson(true)'):'')+btn('查看格式範例','example()')+'</div><details id="sample"><summary>資料格式與示範課</summary><pre style="white-space:pre-wrap">'+esc(demo)+'</pre></details></article>';scrollTo(0,0)}
+function example(){$('sample').open=true;$('sample').scrollIntoView()}
+async function loadFile(el){if(el.files[0])$('src').value=await el.files[0].text()}
+async function copyTask(){let t=promptText+$('raw').value;try{await navigator.clipboard.writeText(t);$('tip').textContent='已複製。請貼到 ChatGPT，再將回覆貼到下方。'}catch{$('manual').hidden=false;$('manual').value=t;$('manual').select();$('tip').textContent='請手動複製已選取的指令。'}}
+function quick(){let s=$('raw').value.trim().replace(/\s+/g,' ').replaceAll('|','｜'),lines=s.match(/[^.!?]+[.!?]?/g)?.map(x=>x.trim()).filter(x=>/[a-z]/i.test(x))||[];
+if(!lines.length)return alert('請先貼入英文句子。');
+let qs=lines.map(x=>{let w=x.match(/\b(?:am|is|are|was|were|will|has|have|had|can|could|do|does|did|to|in|on|at|for|with|from|by|of|and|but|because)\b(?!['’])/i)||x.match(/[a-z]{3,}/i);return w?'練習|原文還原|1|依原文填入 '+w[0].length+' 個字母：'+x.replace(w[0],'___')+'||'+w[0]+'|原句：'+x:''}).filter(Boolean);
+if(!qs.length)return alert('請輸入較完整的英文句子。');
+$('src').value=['課名|快速練習 · '+s.slice(0,26),'文法|原文還原|先朗讀再填空，答案以原文為準。|找主詞 → 找動詞 → 看前後文|觀察動詞、人稱與時間線索。下方為通用示範。|She walk home.|She walks home.|現在簡單式的第三人稱單數動詞要加 s。',...lines.map(x=>'例句|'+x+'|原文朗讀|先找出句中的關鍵字。'),...qs].join('\n');saveLesson(false)}
+function saveLesson(update){let raw=$('src').value.trim();try{let d=parse(raw);if(books.some((b,i)=>(!update||i!==idx)&&parse(b.raw).t===d.t))throw Error('已有同名課程，請修改第一行課名。');if(update&&!confirm('確定更新本課並重設這一課的作答記錄？'))return;let i=update?idx:books.length;books[i]={raw,log:{},star:[]};persist();miss=false;openBook(i)}catch(e){$('error').className='bad';$('error').textContent=e.message}}
+function download(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([B.raw],{type:'text/plain;charset=utf-8'}));a.download=D.t.replace(/[^a-z0-9一-龥_-]/gi,'_')+'.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
+function removeBook(){if(!confirm('刪除此裝置上的本課及記錄？若刪除最後一課會重新載入示範課。'))return;books.splice(idx,1);if(!books.length)books.push({raw:demo,log:{},star:[]});persist();openBook(0)}
+openBook(0)
+</script></html>
